@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0a0a0a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="LevelUp" />
+  <link rel="manifest" href="manifest.json" />
+  <title>LevelUp — พัฒนาตัวเอง</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Noto+Sans+Thai:wght@400;700;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0a0a0a;
+      --surface: #141414;
+      --surface2: #1e1e1e;
+      --accent: #c8ff00;
+      --accent2: #ff6b35;
+      --text: #f5f5f5;
+      --text-dim: #888;
+      --border: #2a2a2a;
+      --radius: 20px;
+      --danger: #ff4757;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      height: 100%; width: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Noto Sans Thai', sans-serif;
+      user-select: none;
+    }
+
+    /* ===== APP SHELL ===== */
+    #app {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      max-width: 480px;
+      margin: 0 auto;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* ===== SCREENS ===== */
+    .screen {
+      display: none;
+      flex-direction: column;
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      padding: 20px 20px 100px;
+    }
+    .screen.active { display: flex; }
+
+    /* ===== NAV BAR ===== */
+    #navbar {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 480px;
+      background: rgba(20,20,20,0.95);
+      backdrop-filter: blur(20px);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      padding: 10px 0 24px;
+      z-index: 100;
+    }
+
+    .nav-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      background: none;
+      border: none;
+      color: var(--text-dim);
+      font-size: 10px;
+      font-family: 'Noto Sans Thai', sans-serif;
+      cursor: pointer;
+      padding: 8px 20px;
+      border-radius: 12px;
+      transition: all 0.2s;
+    }
+    .nav-btn.active { color: var(--accent); }
+    .nav-btn .icon { font-size: 24px; }
+
+    /* ===== TOAST ===== */
+    #toast {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-80px);
+      background: var(--accent);
+      color: #000;
+      font-weight: 700;
+      padding: 14px 28px;
+      border-radius: 100px;
+      font-size: 15px;
+      z-index: 999;
+      transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1);
+      white-space: nowrap;
+    }
+    #toast.show { transform: translateX(-50%) translateY(0); }
+
+    /* ===== LEVEL BADGE ===== */
+    .level-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--accent);
+      color: #000;
+      font-weight: 900;
+      font-size: 13px;
+      padding: 4px 14px;
+      border-radius: 100px;
+      font-family: 'Space Mono', monospace;
+    }
+
+    /* ===== PROGRESS BAR ===== */
+    .xp-bar-wrap {
+      background: var(--border);
+      border-radius: 100px;
+      height: 10px;
+      overflow: hidden;
+      width: 100%;
+    }
+    .xp-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), #80ff00);
+      border-radius: 100px;
+      transition: width 0.6s cubic-bezier(0.34,1.56,0.64,1);
+    }
+
+    /* ===== CARDS ===== */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 14px;
+    }
+
+    /* ===== HERO SECTION ===== */
+    .hero {
+      background: linear-gradient(135deg, #1a1a1a 0%, #111 100%);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      margin-bottom: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::before {
+      content: '';
+      position: absolute;
+      top: -40px; right: -40px;
+      width: 120px; height: 120px;
+      background: var(--accent);
+      border-radius: 50%;
+      opacity: 0.05;
+    }
+    .hero-name {
+      font-size: 13px;
+      color: var(--text-dim);
+      margin-bottom: 6px;
+    }
+    .hero-level-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    .hero-level-text {
+      font-size: 36px;
+      font-weight: 900;
+      color: var(--accent);
+      font-family: 'Space Mono', monospace;
+      line-height: 1;
+    }
+    .hero-xp-label {
+      font-size: 12px;
+      color: var(--text-dim);
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .streak-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+    }
+    .streak-chip {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 14px;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+    }
+
+    /* ===== TASK ITEM ===== */
+    .task-item {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 18px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative;
+      overflow: hidden;
+    }
+    .task-item:active { transform: scale(0.98); }
+    .task-item.done {
+      opacity: 0.5;
+      border-color: var(--accent);
+    }
+    .task-item.done .task-name { text-decoration: line-through; }
+
+    .task-check {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      font-size: 16px;
+      transition: all 0.2s;
+    }
+    .task-item.done .task-check {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+    .task-info { flex: 1; min-width: 0; }
+    .task-name { font-size: 17px; font-weight: 700; margin-bottom: 4px; }
+    .task-meta { font-size: 12px; color: var(--text-dim); }
+    .task-xp {
+      background: rgba(200,255,0,0.12);
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-family: 'Space Mono', monospace;
+      flex-shrink: 0;
+    }
+    .task-del {
+      background: none;
+      border: none;
+      color: var(--text-dim);
+      font-size: 20px;
+      cursor: pointer;
+      padding: 4px;
+      flex-shrink: 0;
+    }
+
+    /* ===== CATEGORY BADGE ===== */
+    .cat-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      padding: 3px 10px;
+      border-radius: 8px;
+      font-weight: 700;
+    }
+    .cat-health { background: rgba(255,107,53,0.15); color: var(--accent2); }
+    .cat-mind { background: rgba(100,130,255,0.15); color: #8ab4ff; }
+    .cat-skill { background: rgba(200,255,0,0.12); color: var(--accent); }
+    .cat-social { background: rgba(255,200,0,0.12); color: #ffd000; }
+    .cat-finance { background: rgba(100,255,180,0.12); color: #50ffa0; }
+
+    /* ===== ADD TASK MODAL ===== */
+    #modal-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.85);
+      backdrop-filter: blur(8px);
+      z-index: 200;
+      display: none;
+      align-items: flex-end;
+    }
+    #modal-overlay.open { display: flex; }
+
+    #modal-sheet {
+      background: var(--surface);
+      border-radius: 24px 24px 0 0;
+      border-top: 1px solid var(--border);
+      padding: 24px 24px 48px;
+      width: 100%;
+      animation: slideUp 0.3s cubic-bezier(0.34,1.56,0.64,1);
+    }
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+
+    .modal-title {
+      font-size: 22px;
+      font-weight: 900;
+      margin-bottom: 20px;
+    }
+
+    .form-group { margin-bottom: 16px; }
+    .form-label { font-size: 13px; color: var(--text-dim); margin-bottom: 8px; display: block; }
+    .form-input {
+      width: 100%;
+      background: var(--surface2);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+      color: var(--text);
+      font-size: 17px;
+      font-family: 'Noto Sans Thai', sans-serif;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .form-input:focus { border-color: var(--accent); }
+
+    .cat-select {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .cat-opt {
+      padding: 10px 16px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: var(--surface2);
+      color: var(--text-dim);
+      font-size: 14px;
+      cursor: pointer;
+      font-family: 'Noto Sans Thai', sans-serif;
+      transition: all 0.2s;
+    }
+    .cat-opt.selected {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(200,255,0,0.08);
+    }
+
+    .xp-select {
+      display: flex;
+      gap: 8px;
+    }
+    .xp-opt {
+      flex: 1;
+      padding: 12px 0;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: var(--surface2);
+      color: var(--text-dim);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: 'Space Mono', monospace;
+      text-align: center;
+      transition: all 0.2s;
+    }
+    .xp-opt.selected {
+      border-color: var(--accent);
+      color: #000;
+      background: var(--accent);
+    }
+
+    /* ===== BIG BUTTON ===== */
+    .btn-primary {
+      width: 100%;
+      padding: 20px;
+      background: var(--accent);
+      color: #000;
+      border: none;
+      border-radius: 16px;
+      font-size: 18px;
+      font-weight: 900;
+      font-family: 'Noto Sans Thai', sans-serif;
+      cursor: pointer;
+      transition: all 0.15s;
+      letter-spacing: 0.3px;
+    }
+    .btn-primary:active { transform: scale(0.97); filter: brightness(0.9); }
+    .btn-secondary {
+      width: 100%;
+      padding: 18px;
+      background: var(--surface2);
+      color: var(--text);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      font-size: 16px;
+      font-weight: 700;
+      font-family: 'Noto Sans Thai', sans-serif;
+      cursor: pointer;
+      transition: all 0.15s;
+      margin-top: 10px;
+    }
+    .btn-secondary:active { transform: scale(0.97); }
+
+    /* ===== FAB ===== */
+    #fab {
+      position: fixed;
+      right: 20px;
+      bottom: 90px;
+      width: 64px; height: 64px;
+      background: var(--accent);
+      color: #000;
+      border: none;
+      border-radius: 50%;
+      font-size: 32px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 8px 30px rgba(200,255,0,0.4);
+      transition: all 0.2s;
+      z-index: 99;
+    }
+    #fab:active { transform: scale(0.9); }
+
+    /* ===== STATS ===== */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+    }
+    .stat-value {
+      font-size: 32px;
+      font-weight: 900;
+      font-family: 'Space Mono', monospace;
+      color: var(--accent);
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+    .stat-label {
+      font-size: 13px;
+      color: var(--text-dim);
+    }
+
+    /* ===== ACHIEVEMENTS ===== */
+    .achievement-item {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 10px;
+      transition: all 0.2s;
+    }
+    .achievement-item.unlocked {
+      border-color: var(--accent);
+      background: rgba(200,255,0,0.04);
+    }
+    .achievement-icon {
+      font-size: 36px;
+      flex-shrink: 0;
+      filter: grayscale(1);
+    }
+    .achievement-item.unlocked .achievement-icon { filter: none; }
+    .achievement-name { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+    .achievement-desc { font-size: 12px; color: var(--text-dim); }
+    .achievement-lock { font-size: 12px; color: var(--text-dim); margin-top: 4px; }
+
+    /* ===== SECTION TITLE ===== */
+    .section-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-dim);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+      margin-top: 4px;
+    }
+
+    /* ===== HISTORY ===== */
+    .history-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .history-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+    .history-text { flex: 1; font-size: 14px; }
+    .history-xp { font-size: 12px; color: var(--accent); font-family: 'Space Mono', monospace; font-weight: 700; }
+    .history-date { font-size: 11px; color: var(--text-dim); }
+
+    /* ===== PAGE HEADER ===== */
+    .page-header {
+      margin-bottom: 24px;
+      padding-top: 8px;
+    }
+    .page-header h1 {
+      font-size: 30px;
+      font-weight: 900;
+      line-height: 1.1;
+    }
+    .page-header p {
+      font-size: 14px;
+      color: var(--text-dim);
+      margin-top: 6px;
+    }
+
+    /* ===== EMPTY STATE ===== */
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-dim);
+    }
+    .empty-state .empty-icon { font-size: 60px; margin-bottom: 16px; }
+    .empty-state h3 { font-size: 20px; font-weight: 700; color: var(--text); margin-bottom: 8px; }
+    .empty-state p { font-size: 14px; line-height: 1.6; }
+
+    /* ===== LEVEL UP ANIMATION ===== */
+    #levelup-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.9);
+      z-index: 500;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      animation: fadeIn 0.3s ease;
+    }
+    #levelup-overlay.show { display: flex; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .levelup-content { text-align: center; }
+    .levelup-emoji {
+      font-size: 80px;
+      animation: bounce 0.6s cubic-bezier(0.34,1.56,0.64,1);
+      display: block;
+      margin-bottom: 20px;
+    }
+    @keyframes bounce {
+      0% { transform: scale(0); }
+      100% { transform: scale(1); }
+    }
+    .levelup-title {
+      font-size: 20px;
+      color: var(--text-dim);
+      margin-bottom: 8px;
+    }
+    .levelup-level {
+      font-size: 72px;
+      font-weight: 900;
+      color: var(--accent);
+      font-family: 'Space Mono', monospace;
+      line-height: 1;
+      margin-bottom: 16px;
+    }
+    .levelup-sub {
+      font-size: 16px;
+      color: var(--text-dim);
+      margin-bottom: 32px;
+    }
+
+    /* Scrollbar hide */
+    .screen::-webkit-scrollbar { display: none; }
+    .screen { scrollbar-width: none; }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ===== SCREENS ===== -->
+
+  <!-- HOME -->
+  <div class="screen active" id="screen-home">
+    <div class="page-header">
+      <p class="hero-name">สวัสดี 👋</p>
+      <h1 id="home-username">นักพัฒนาตัวเอง</h1>
+    </div>
+
+    <!-- Hero Card -->
+    <div class="hero">
+      <div class="hero-level-row">
+        <div>
+          <div style="font-size:13px;color:var(--text-dim);margin-bottom:4px;">ระดับของคุณ</div>
+          <div class="hero-level-text" id="hero-level">1</div>
+          <div style="font-size:13px;color:var(--text-dim);margin-top:2px;" id="hero-title">🌱 มือใหม่</div>
+        </div>
+        <div class="level-badge" id="hero-badge">LV 1</div>
+      </div>
+      <div class="hero-xp-label">
+        <span>XP</span>
+        <span id="xp-fraction">0 / 100</span>
+      </div>
+      <div class="xp-bar-wrap">
+        <div class="xp-bar-fill" id="xp-bar" style="width:0%"></div>
+      </div>
+      <div class="streak-row">
+        <div class="streak-chip">🔥 <span id="streak-count">0</span> วัน streak</div>
+        <div class="streak-chip">✅ <span id="today-done">0</span> งาน วันนี้</div>
+      </div>
+    </div>
+
+    <!-- Today Tasks -->
+    <div class="section-title">งานวันนี้</div>
+    <div id="task-list-today"></div>
+
+  </div>
+
+  <!-- TASKS -->
+  <div class="screen" id="screen-tasks">
+    <div class="page-header">
+      <h1>📋 ทุกงาน</h1>
+      <p>กดงานเพื่อทำสำเร็จ รับ XP ทันที!</p>
+    </div>
+    <div id="task-list-all"></div>
+  </div>
+
+  <!-- STATS -->
+  <div class="screen" id="screen-stats">
+    <div class="page-header">
+      <h1>📊 สถิติ</h1>
+      <p>ดูความก้าวหน้าของคุณ</p>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-value" id="stat-total-xp">0</div>
+        <div class="stat-label">XP รวมทั้งหมด</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="stat-tasks-done">0</div>
+        <div class="stat-label">งานที่ทำสำเร็จ</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="stat-streak">0</div>
+        <div class="stat-label">วัน Streak</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="stat-level">1</div>
+        <div class="stat-label">ระดับปัจจุบัน</div>
+      </div>
+    </div>
+
+    <div class="section-title" style="margin-top:8px">ประวัติกิจกรรม</div>
+    <div id="history-list">
+      <div class="empty-state">
+        <div class="empty-icon">📖</div>
+        <h3>ยังไม่มีประวัติ</h3>
+        <p>เริ่มทำงานเพื่อสะสม XP!</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ACHIEVEMENTS -->
+  <div class="screen" id="screen-achieve">
+    <div class="page-header">
+      <h1>🏆 ความสำเร็จ</h1>
+      <p>ปลดล็อกสำเร็จเพื่อรับรางวัล</p>
+    </div>
+    <div id="achievement-list"></div>
+  </div>
+
+  <!-- NAVBAR -->
+  <div id="navbar">
+    <button class="nav-btn active" onclick="goScreen('home',this)">
+      <span class="icon">🏠</span>หน้าหลัก
+    </button>
+    <button class="nav-btn" onclick="goScreen('tasks',this)">
+      <span class="icon">📋</span>งาน
+    </button>
+    <button class="nav-btn" onclick="goScreen('stats',this)">
+      <span class="icon">📊</span>สถิติ
+    </button>
+    <button class="nav-btn" onclick="goScreen('achieve',this)">
+      <span class="icon">🏆</span>รางวัล
+    </button>
+  </div>
+
+  <!-- FAB -->
+  <button id="fab" onclick="openModal()">＋</button>
+
+  <!-- TOAST -->
+  <div id="toast"></div>
+
+  <!-- LEVEL UP OVERLAY -->
+  <div id="levelup-overlay" onclick="this.classList.remove('show')">
+    <div class="levelup-content">
+      <span class="levelup-emoji">🎉</span>
+      <div class="levelup-title">ยินดีด้วย! คุณขึ้น</div>
+      <div class="levelup-level" id="levelup-num">2</div>
+      <div class="levelup-sub" id="levelup-title-text">ระดับ 2!</div>
+      <button class="btn-primary" style="max-width:240px;margin:0 auto" onclick="document.getElementById('levelup-overlay').classList.remove('show')">
+        🚀 ไปต่อ!
+      </button>
+    </div>
+  </div>
+
+  <!-- ADD TASK MODAL -->
+  <div id="modal-overlay" onclick="closeModal(event)">
+    <div id="modal-sheet">
+      <div class="modal-title">➕ เพิ่มงานใหม่</div>
+
+      <div class="form-group">
+        <label class="form-label">ชื่องาน</label>
+        <input class="form-input" id="task-name-input" placeholder="เช่น ออกกำลังกาย 30 นาที" maxlength="60" />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">หมวดหมู่</label>
+        <div class="cat-select" id="cat-select">
+          <button class="cat-opt selected" data-cat="health">❤️ สุขภาพ</button>
+          <button class="cat-opt" data-cat="mind">🧠 จิตใจ</button>
+          <button class="cat-opt" data-cat="skill">⚡ ทักษะ</button>
+          <button class="cat-opt" data-cat="social">👥 สังคม</button>
+          <button class="cat-opt" data-cat="finance">💰 การเงิน</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">ความยาก (XP ที่ได้)</label>
+        <div class="xp-select" id="xp-select">
+          <button class="xp-opt selected" data-xp="10">+10</button>
+          <button class="xp-opt" data-xp="25">+25</button>
+          <button class="xp-opt" data-xp="50">+50</button>
+          <button class="xp-opt" data-xp="100">+100</button>
+        </div>
+      </div>
+
+      <button class="btn-primary" onclick="addTask()">✅ เพิ่มงาน</button>
+      <button class="btn-secondary" onclick="closeModal()">ยกเลิก</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ============================================================
+//  DATA LAYER — localStorage
+// ============================================================
+const STORAGE_KEY = 'levelup_data_v2';
+
+const LEVEL_TITLES = [
+  '🌱 มือใหม่','🌿 เริ่มต้น','⚡ กำลังเติบโต','🔥 มุ่งมั่น',
+  '💪 แข็งแกร่ง','🦁 นักสู้','🚀 ก้าวหน้า','🌟 โดดเด่น',
+  '👑 ผู้นำ','🏆 ตำนาน'
+];
+
+const XP_PER_LEVEL = 100;
+
+const ACHIEVEMENTS = [
+  { id:'first_task', icon:'🎯', name:'ก้าวแรก', desc:'ทำงานสำเร็จเป็นครั้งแรก', condition: s => s.totalTasksDone >= 1 },
+  { id:'five_tasks', icon:'⭐', name:'นักทำงาน', desc:'ทำงานสำเร็จ 5 งาน', condition: s => s.totalTasksDone >= 5 },
+  { id:'ten_tasks', icon:'🌟', name:'สุดยอด!', desc:'ทำงานสำเร็จ 10 งาน', condition: s => s.totalTasksDone >= 10 },
+  { id:'level5', icon:'🔥', name:'ระดับ 5', desc:'ขึ้นถึงระดับ 5', condition: s => s.level >= 5 },
+  { id:'level10', icon:'👑', name:'ตำนาน', desc:'ขึ้นถึงระดับ 10', condition: s => s.level >= 10 },
+  { id:'streak3', icon:'🔥', name:'3 วันติด!', desc:'ทำงานติดต่อกัน 3 วัน', condition: s => s.streak >= 3 },
+  { id:'streak7', icon:'💎', name:'สัปดาห์แห่งพลัง', desc:'ทำงานติดต่อกัน 7 วัน', condition: s => s.streak >= 7 },
+  { id:'xp500', icon:'💰', name:'XP เศรษฐี', desc:'สะสม XP รวม 500', condition: s => s.totalXP >= 500 },
+];
+
+function loadData() {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if (raw) return JSON.parse(raw);
+  return {
+    username: 'นักพัฒนาตัวเอง',
+    level: 1,
+    xp: 0,
+    totalXP: 0,
+    totalTasksDone: 0,
+    streak: 0,
+    lastActiveDate: null,
+    tasks: [],
+    history: [],
+    unlockedAchievements: [],
+  };
+}
+
+function saveData(d) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(d));
+}
+
+let state = loadData();
+
+// ============================================================
+//  SCREEN ROUTING
+// ============================================================
+function goScreen(name, btn) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  renderAll();
+}
+
+// ============================================================
+//  STREAK CHECK
+// ============================================================
+function checkStreak() {
+  const today = new Date().toDateString();
+  if (!state.lastActiveDate) { state.lastActiveDate = today; return; }
+  const last = new Date(state.lastActiveDate);
+  const now = new Date();
+  const diff = Math.floor((now - last) / (1000*60*60*24));
+  if (diff === 1) {
+    state.streak++;
+    state.lastActiveDate = today;
+  } else if (diff > 1) {
+    state.streak = 0;
+    state.lastActiveDate = today;
+  }
+  // same day = no change
+  saveData(state);
+}
+checkStreak();
+
+// ============================================================
+//  XP & LEVEL
+// ============================================================
+function addXP(amount) {
+  state.xp += amount;
+  state.totalXP += amount;
+  let leveled = false;
+  while (state.xp >= xpForLevel(state.level)) {
+    state.xp -= xpForLevel(state.level);
+    state.level++;
+    leveled = true;
+  }
+  saveData(state);
+  if (leveled) showLevelUp();
+  checkAchievements();
+  renderAll();
+}
+
+function xpForLevel(lv) {
+  return XP_PER_LEVEL * lv;
+}
+
+function getLevelTitle(lv) {
+  const i = Math.min(lv - 1, LEVEL_TITLES.length - 1);
+  return LEVEL_TITLES[i];
+}
+
+// ============================================================
+//  TASK MANAGEMENT
+// ============================================================
+let selectedCat = 'health';
+let selectedXP = 10;
+
+function openModal() {
+  document.getElementById('modal-overlay').classList.add('open');
+  document.getElementById('task-name-input').value = '';
+  document.getElementById('task-name-input').focus();
+}
+function closeModal(e) {
+  if (!e || e.target === document.getElementById('modal-overlay')) {
+    document.getElementById('modal-overlay').classList.remove('open');
+  }
+}
+
+// Cat select
+document.getElementById('cat-select').addEventListener('click', e => {
+  const btn = e.target.closest('.cat-opt');
+  if (!btn) return;
+  document.querySelectorAll('.cat-opt').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  selectedCat = btn.dataset.cat;
+});
+
+// XP select
+document.getElementById('xp-select').addEventListener('click', e => {
+  const btn = e.target.closest('.xp-opt');
+  if (!btn) return;
+  document.querySelectorAll('.xp-opt').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  selectedXP = parseInt(btn.dataset.xp);
+});
+
+function addTask() {
+  const name = document.getElementById('task-name-input').value.trim();
+  if (!name) { showToast('⚠️ ใส่ชื่องานด้วยนะ!'); return; }
+  const task = {
+    id: Date.now(),
+    name,
+    cat: selectedCat,
+    xp: selectedXP,
+    done: false,
+    doneAt: null,
+    createdAt: new Date().toISOString(),
+  };
+  state.tasks.unshift(task);
+  saveData(state);
+  closeModal();
+  renderAll();
+  showToast('✅ เพิ่มงานแล้ว!');
+}
+
+function toggleTask(id) {
+  const task = state.tasks.find(t => t.id === id);
+  if (!task) return;
+  if (task.done) {
+    showToast('⚡ งานนี้ทำสำเร็จแล้ว!');
+    return;
+  }
+  task.done = true;
+  task.doneAt = new Date().toISOString();
+  state.totalTasksDone++;
+  state.lastActiveDate = new Date().toDateString();
+
+  // history
+  state.history.unshift({
+    text: task.name,
+    xp: task.xp,
+    cat: task.cat,
+    date: new Date().toLocaleString('th-TH'),
+  });
+  if (state.history.length > 50) state.history.pop();
+
+  saveData(state);
+  addXP(task.xp);
+  showToast(`🎉 +${task.xp} XP! ยอดเยี่ยม!`);
+
+  // today done count
+  const today = new Date().toDateString();
+  const todayDone = state.tasks.filter(t => t.done && t.doneAt && new Date(t.doneAt).toDateString() === today).length;
+  if (todayDone >= 3) showToast('🔥 ทำ 3 งานวันนี้แล้ว สุดยอด!');
+}
+
+function deleteTask(id) {
+  state.tasks = state.tasks.filter(t => t.id !== id);
+  saveData(state);
+  renderAll();
+  showToast('🗑️ ลบงานแล้ว');
+}
+
+// ============================================================
+//  ACHIEVEMENTS
+// ============================================================
+function checkAchievements() {
+  ACHIEVEMENTS.forEach(a => {
+    if (!state.unlockedAchievements.includes(a.id) && a.condition(state)) {
+      state.unlockedAchievements.push(a.id);
+      saveData(state);
+      showToast(`🏆 ปลดล็อก: ${a.name}!`);
+    }
+  });
+}
+
+// ============================================================
+//  UI HELPERS
+// ============================================================
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function showLevelUp() {
+  document.getElementById('levelup-num').textContent = state.level;
+  document.getElementById('levelup-title-text').textContent = getLevelTitle(state.level);
+  document.getElementById('levelup-overlay').classList.add('show');
+}
+
+const CAT_LABELS = { health:'❤️ สุขภาพ', mind:'🧠 จิตใจ', skill:'⚡ ทักษะ', social:'👥 สังคม', finance:'💰 การเงิน' };
+const CAT_CLASS = { health:'cat-health', mind:'cat-mind', skill:'cat-skill', social:'cat-social', finance:'cat-finance' };
+
+function taskHTML(task) {
+  return `
+    <div class="task-item ${task.done?'done':''}" onclick="toggleTask(${task.id})">
+      <div class="task-check">${task.done?'✓':''}</div>
+      <div class="task-info">
+        <div class="task-name">${task.name}</div>
+        <div class="task-meta">
+          <span class="cat-badge ${CAT_CLASS[task.cat]}">${CAT_LABELS[task.cat]}</span>
+        </div>
+      </div>
+      <div class="task-xp">+${task.xp}</div>
+      ${!task.done ? `<button class="task-del" onclick="event.stopPropagation();deleteTask(${task.id})">🗑</button>` : ''}
+    </div>
+  `;
+}
+
+// ============================================================
+//  RENDER
+// ============================================================
+function renderAll() {
+  renderHome();
+  renderTasks();
+  renderStats();
+  renderAchievements();
+}
+
+function renderHome() {
+  document.getElementById('home-username').textContent = state.username;
+  document.getElementById('hero-level').textContent = state.level;
+  document.getElementById('hero-title').textContent = getLevelTitle(state.level);
+  document.getElementById('hero-badge').textContent = 'LV ' + state.level;
+  const needed = xpForLevel(state.level);
+  const pct = Math.min(100, Math.round((state.xp / needed) * 100));
+  document.getElementById('xp-bar').style.width = pct + '%';
+  document.getElementById('xp-fraction').textContent = state.xp + ' / ' + needed;
+
+  const today = new Date().toDateString();
+  const todayDone = state.tasks.filter(t => t.done && t.doneAt && new Date(t.doneAt).toDateString() === today).length;
+  document.getElementById('today-done').textContent = todayDone;
+  document.getElementById('streak-count').textContent = state.streak;
+
+  // today tasks
+  const todayTasks = state.tasks.slice(0,5);
+  const container = document.getElementById('task-list-today');
+  if (todayTasks.length === 0) {
+    container.innerHTML = `<div class="empty-state"><div class="empty-icon">🌟</div><h3>ยังไม่มีงาน</h3><p>กด + เพื่อเพิ่มงานแรกของคุณ!</p></div>`;
+  } else {
+    container.innerHTML = todayTasks.map(taskHTML).join('');
+  }
+}
+
+function renderTasks() {
+  const container = document.getElementById('task-list-all');
+  if (state.tasks.length === 0) {
+    container.innerHTML = `<div class="empty-state"><div class="empty-icon">📋</div><h3>ยังไม่มีงาน</h3><p>กด + เพื่อเพิ่มงานแรกของคุณ!</p></div>`;
+  } else {
+    container.innerHTML = state.tasks.map(taskHTML).join('');
+  }
+}
+
+function renderStats() {
+  document.getElementById('stat-total-xp').textContent = state.totalXP;
+  document.getElementById('stat-tasks-done').textContent = state.totalTasksDone;
+  document.getElementById('stat-streak').textContent = state.streak;
+  document.getElementById('stat-level').textContent = state.level;
+
+  const container = document.getElementById('history-list');
+  if (state.history.length === 0) {
+    container.innerHTML = `<div class="empty-state"><div class="empty-icon">📖</div><h3>ยังไม่มีประวัติ</h3><p>เริ่มทำงานเพื่อสะสม XP!</p></div>`;
+  } else {
+    container.innerHTML = state.history.map(h => `
+      <div class="history-item">
+        <div class="history-dot"></div>
+        <div class="task-info">
+          <div class="history-text">${h.text}</div>
+          <div class="history-date">${h.date}</div>
+        </div>
+        <div class="history-xp">+${h.xp} XP</div>
+      </div>
+    `).join('');
+  }
+}
+
+function renderAchievements() {
+  const container = document.getElementById('achievement-list');
+  container.innerHTML = ACHIEVEMENTS.map(a => {
+    const unlocked = state.unlockedAchievements.includes(a.id);
+    return `
+      <div class="achievement-item ${unlocked?'unlocked':''}">
+        <div class="achievement-icon">${a.icon}</div>
+        <div>
+          <div class="achievement-name">${a.name}</div>
+          <div class="achievement-desc">${a.desc}</div>
+          ${!unlocked ? `<div class="achievement-lock">🔒 ยังล็อกอยู่</div>` : `<div style="font-size:12px;color:var(--accent);font-weight:700;margin-top:4px;">✅ ปลดล็อกแล้ว!</div>`}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ============================================================
+//  INIT
+// ============================================================
+renderAll();
+
+// Register service worker
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
